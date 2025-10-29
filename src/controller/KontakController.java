@@ -12,36 +12,30 @@ public class KontakController {
         contactDAO = new KontakDAO();
     }
 
-    // Mengambil semua data kontak
     public List<Kontak> getAllContacts() throws SQLException {
         return contactDAO.getAllContacts();
     }
 
-    // Menambah kontak baru
     public void addContact(String nama, String nomorTelepon, String kategori)
             throws SQLException {
         Kontak contact = new Kontak(0, nama, nomorTelepon, kategori);
         contactDAO.addContact(contact);
     }
 
-    // Memperbarui data kontak
     public void updateContact(int id, String nama, String nomorTelepon, String kategori)
             throws SQLException {
         Kontak contact = new Kontak(id, nama, nomorTelepon, kategori);
         contactDAO.updateContact(contact);
     }
 
-    // Menghapus kontak
     public void deleteContact(int id) throws SQLException {
         contactDAO.deleteContact(id);
     }
 
-    // Mencari kontak berdasarkan keyword
     public List<Kontak> searchContacts(String keyword) throws SQLException {
         return contactDAO.searchContacts(keyword);
     }
 
-    // Mengecek nomor telepon duplikat
     public boolean isDuplicatePhoneNumber(String nomorTelepon, Integer excludeId)
             throws SQLException {
         return contactDAO.isDuplicatePhoneNumber(nomorTelepon, excludeId);

@@ -1,21 +1,187 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
- */
-package view;
 
+
+package view;
+import controller.KontakController;
+import java.io.*;
+import model.Kontak;
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
+import java.sql.SQLException;
+import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 /**
  *
  * @author USER
  */
 public class PengelolaanKontakFrame extends javax.swing.JFrame {
-
+    private final DefaultTableModel model;
+    private final KontakController controller;
     /**
      * Creates new form PengelolaanKontakFrame
      */
     public PengelolaanKontakFrame() {
         initComponents();
+        
+        controller = new KontakController();
+        model = new DefaultTableModel(new String[]
+                    {"No", "Nama", "Nomor Telepon", "Kategori"}, 0);
+        TblKontak.setModel(model);
+        loadContacts();
     }
+
+    private void loadContacts() {
+        try {
+            model.setRowCount(0);
+            List<Kontak> contacts = controller.getAllContacts();
+            
+            int rowNumber = 1;
+            for (Kontak contact : contacts) {
+                model.addRow(new Object[]{
+                        rowNumber++,
+                        contact.getNama(),
+                        contact.getNomorTelepon(),
+                        contact.getKategori()
+                });
+            }
+        } catch (SQLException e) {
+            showError(e.getMessage());
+        }
+}
+private void showError(String message) {
+    JOptionPane.showMessageDialog(this, message, "Error",
+JOptionPane.ERROR_MESSAGE);
+}
+    
+private void addContact() { 
+    String nama = txtNama.getText().trim();
+    String nomorTelepon = txtNomorTelepon.getText().trim();
+    String kategori = (String) cmbKategori.getSelectedItem();
+    
+    if (!validatePhoneNumber(nomorTelepon)) {
+        return; // Validasi nomor telepon gagal
+    }
+    
+    try {
+        if (controller.isDuplicatePhoneNumber(nomorTelepon, null)) {
+            JOptionPane.showMessageDialog(this, "Kontak nomor telepon ini sudah ada.", "Kesalahan", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+ 
+        controller.addContact(nama, nomorTelepon, kategori);
+        loadContacts();
+        JOptionPane.showMessageDialog(this, "Kontak berhasil ditambahkan!");
+        clearInputFields();
+
+    } catch (SQLException ex) {
+        showError("Gagal menambahkan kontak: " + ex.getMessage());
+    }
+}
+
+private boolean validatePhoneNumber(String phoneNumber) {
+    if (phoneNumber == null || phoneNumber.isEmpty()) {
+        JOptionPane.showMessageDialog(this, "Nomor telepon tidak boleh kosong.");
+        return false;
+    }
+
+    if (!phoneNumber.matches("\\d+")) { // Hanya angka
+        JOptionPane.showMessageDialog(this, "Nomor telepon hanya boleh berisi angka.");
+        return false;
+    }
+    if (phoneNumber.length() < 8 || phoneNumber.length() > 15) { // Panjang 8-15
+        JOptionPane.showMessageDialog(this, "Nomor telepon harus memiliki panjang antara 8 hingga 15 karakter.");
+        return false;
+    }
+    return true;
+}
+private void clearInputFields() {
+    txtNama.setText("");
+    txtNomorTelepon.setText("");
+    cmbKategori.setSelectedIndex(0);
+}
+
+private void editContact() {
+    int selectedRow = TblKontak.getSelectedRow();
+    if (selectedRow == -1) {
+        JOptionPane.showMessageDialog(this, "Pilih kontak yang ingin diperbarui.", "Kesalahan", JOptionPane.WARNING_MESSAGE);
+        return;
+    }
+    
+    int id = (int) model.getValueAt(selectedRow, 0);
+    String nama = txtNama.getText().trim();
+    String nomorTelepon = txtNomorTelepon.getText().trim();
+    String kategori = (String) cmbKategori.getSelectedItem();
+    
+    if (!validatePhoneNumber(nomorTelepon)) {
+        return;
+    }
+    
+ try {
+        if (controller.isDuplicatePhoneNumber(nomorTelepon, id)) {
+        JOptionPane.showMessageDialog(this, "Kontak nomor telepon ini sudah ada.", "Kesalahan", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        
+        controller.updateContact(id, nama, nomorTelepon, kategori);
+        loadContacts();
+        JOptionPane.showMessageDialog(this, "Kontak berhasil diperbarui!");
+        clearInputFields();
+    } catch (SQLException ex) {
+        showError("Gagal memperbarui kontak: " + ex.getMessage());
+    }
+}
+
+private void populateInputFields(int selectedRow) {
+    // Ambil data dari JTable
+    String nama = model.getValueAt(selectedRow, 1).toString();
+    String nomorTelepon = model.getValueAt(selectedRow, 2).toString();
+    String kategori = model.getValueAt(selectedRow, 3).toString();
+    
+    // Set data ke komponen input
+    txtNama.setText(nama);
+    txtNomorTelepon.setText(nomorTelepon);
+    cmbKategori.setSelectedItem(kategori);
+} 
+
+private void deleteContact() {
+    int selectedRow = TblKontak.getSelectedRow();
+    if (selectedRow != -1) {
+        int id = (int) model.getValueAt(selectedRow, 0);
+        try {
+            controller.deleteContact(id);
+            loadContacts();
+            JOptionPane.showMessageDialog(this, "Kontak berhasil dihapus!");
+            clearInputFields();
+        } catch (SQLException e) {
+            showError(e.getMessage());
+        }
+    }
+}
+
+private void searchContact() {
+    String keyword = txtPencarian.getText().trim();
+    if (!keyword.isEmpty()) {
+        try {
+            List<Kontak> contacts = controller.searchContacts(keyword);
+            model.setRowCount(0); // Bersihkan tabel
+            for (Kontak contact : contacts) {
+                model.addRow(new Object[]{
+                        contact.getId(),
+                        contact.getNama(),
+                        contact.getNomorTelepon(),
+                        contact.getKategori()
+                });
+            }
+            if (contacts.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Tidak ada kontak ditemukan.");
+            }
+        } catch (SQLException ex) {
+            showError(ex.getMessage());
+        }
+    } else {
+        loadContacts();
+    }
+}
 
     /**
      * This method is called from within the constructor to initialize the form.
@@ -38,7 +204,7 @@ public class PengelolaanKontakFrame extends javax.swing.JFrame {
         txtPencarian = new javax.swing.JTextField();
         cmbKategori = new javax.swing.JComboBox<>();
         jScrollPane1 = new javax.swing.JScrollPane();
-        jTable1 = new javax.swing.JTable();
+        TblKontak = new javax.swing.JTable();
         btnTambah = new javax.swing.JButton();
         btnEdit = new javax.swing.JButton();
         btnHapus = new javax.swing.JButton();
@@ -55,7 +221,7 @@ public class PengelolaanKontakFrame extends javax.swing.JFrame {
 
         getContentPane().add(jPanel1, java.awt.BorderLayout.NORTH);
 
-        jPanel2.setBackground(new java.awt.Color(1, 107, 97));
+        jPanel2.setBackground(new java.awt.Color(52, 101, 109));
 
         namaKontak.setFont(new java.awt.Font("Tahoma", 0, 14)); // NOI18N
         namaKontak.setForeground(new java.awt.Color(255, 255, 255));
@@ -73,10 +239,16 @@ public class PengelolaanKontakFrame extends javax.swing.JFrame {
         jLabel4.setForeground(new java.awt.Color(255, 255, 255));
         jLabel4.setText("Pencarian");
 
+        txtPencarian.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyTyped(java.awt.event.KeyEvent evt) {
+                txtPencarianKeyTyped(evt);
+            }
+        });
+
         cmbKategori.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Keluarga", "Teman", "Kantor" }));
 
-        jTable1.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(158, 207, 212)));
-        jTable1.setModel(new javax.swing.table.DefaultTableModel(
+        TblKontak.setBorder(new javax.swing.border.LineBorder(new java.awt.Color(52, 101, 109), 1, true));
+        TblKontak.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
                 {null, null, null, null},
                 {null, null, null, null},
@@ -87,15 +259,30 @@ public class PengelolaanKontakFrame extends javax.swing.JFrame {
                 "Title 1", "Title 2", "Title 3", "Title 4"
             }
         ));
-        jScrollPane1.setViewportView(jTable1);
+        TblKontak.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                TblKontakMouseClicked(evt);
+            }
+        });
+        jScrollPane1.setViewportView(TblKontak);
 
         btnTambah.setBackground(new java.awt.Color(158, 207, 212));
         btnTambah.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         btnTambah.setText("Tambah");
+        btnTambah.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnTambahActionPerformed(evt);
+            }
+        });
 
         btnEdit.setBackground(new java.awt.Color(158, 207, 212));
         btnEdit.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         btnEdit.setText("Edit");
+        btnEdit.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnEditActionPerformed(evt);
+            }
+        });
 
         btnHapus.setBackground(new java.awt.Color(158, 207, 212));
         btnHapus.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
@@ -186,8 +373,27 @@ public class PengelolaanKontakFrame extends javax.swing.JFrame {
     }// </editor-fold>//GEN-END:initComponents
 
     private void btnHapusActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnHapusActionPerformed
-        // TODO add your handling code here:
+        deleteContact();        // TODO add your handling code here:
     }//GEN-LAST:event_btnHapusActionPerformed
+
+    private void btnTambahActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnTambahActionPerformed
+        addContact();        // TODO add your handling code here:
+    }//GEN-LAST:event_btnTambahActionPerformed
+
+    private void btnEditActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnEditActionPerformed
+        editContact();        // TODO add your handling code here:
+    }//GEN-LAST:event_btnEditActionPerformed
+
+    private void TblKontakMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_TblKontakMouseClicked
+        int selectedRow = TblKontak.getSelectedRow();
+        if (selectedRow != -1) {
+            populateInputFields(selectedRow);  
+        }// TODO add your handling code here:
+    }//GEN-LAST:event_TblKontakMouseClicked
+
+    private void txtPencarianKeyTyped(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtPencarianKeyTyped
+        searchContact();        // TODO add your handling code here:
+    }//GEN-LAST:event_txtPencarianKeyTyped
 
     /**
      * @param args the command line arguments
@@ -225,6 +431,7 @@ public class PengelolaanKontakFrame extends javax.swing.JFrame {
     }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JTable TblKontak;
     private javax.swing.JButton btnEdit;
     private javax.swing.JButton btnExport;
     private javax.swing.JButton btnHapus;
@@ -237,11 +444,11 @@ public class PengelolaanKontakFrame extends javax.swing.JFrame {
     private javax.swing.JPanel jPanel1;
     private javax.swing.JPanel jPanel2;
     private javax.swing.JScrollPane jScrollPane1;
-    private javax.swing.JTable jTable1;
     private javax.swing.JLabel lblJudul;
     private javax.swing.JLabel namaKontak;
     private javax.swing.JTextField txtNama;
     private javax.swing.JTextField txtNomorTelepon;
     private javax.swing.JTextField txtPencarian;
     // End of variables declaration//GEN-END:variables
+
 }

@@ -1,10 +1,8 @@
-
 package model;
 import database.DatabaseConnection;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
-
 public class KontakDAO {
     // Method untuk mengambil semua data kontak di tabel
 public List<Kontak> getAllContacts() throws SQLException {
