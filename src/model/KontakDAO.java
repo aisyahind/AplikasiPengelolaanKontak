@@ -22,6 +22,24 @@ public List<Kontak> getAllContacts() throws SQLException {
     }
     return contacts;
 }
+
+public Kontak getContact(String nomorTelepon) throws SQLException {
+    String sql = "SELECT * FROM contacts WHERE nomor_telepon = ? LIMIT 1";
+    
+    try (Connection conn = DatabaseConnection.getConnection();
+         PreparedStatement pstmt = conn.prepareStatement(sql)) {
+        pstmt.setString(1, nomorTelepon); // masukkan ID ke query
+
+        try (ResultSet rs = pstmt.executeQuery()) {
+            if (rs.next()) {
+                Kontak contact = new Kontak(rs.getInt("id"), rs.getString("nama"), rs.getString("nomor_telepon"), rs.getString("kategori"));
+                return contact; // kembalikan objek jika ditemukan
+            }
+        }
+    }
+
+    return null; // jika tidak ditemukan
+}
  
 // Method untuk menambahkan kontak ke tabel
 public void addContact(Kontak contact) throws SQLException {

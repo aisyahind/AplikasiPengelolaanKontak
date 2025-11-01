@@ -107,7 +107,6 @@ private void editContact() {
         return;
     }
     
-    int id = (int) model.getValueAt(selectedRow, 0);
     String nama = txtNama.getText().trim();
     String nomorTelepon = txtNomorTelepon.getText().trim();
     String kategori = (String) cmbKategori.getSelectedItem();
@@ -117,11 +116,12 @@ private void editContact() {
     }
     
  try {
-        if (controller.isDuplicatePhoneNumber(nomorTelepon, id)) {
-        JOptionPane.showMessageDialog(this, "Kontak nomor telepon ini sudah ada.", "Kesalahan", JOptionPane.WARNING_MESSAGE);
-            return;
-        }
-        
+//        if (controller.isDuplicatePhoneNumber(nomorTelepon, id)) {
+//        JOptionPane.showMessageDialog(this, "Kontak nomor telepon ini sudah ada.", "Kesalahan", JOptionPane.WARNING_MESSAGE);
+//            return;
+//        }
+
+            int id = controller.getContact(nomorTelepon).getId();
         controller.updateContact(id, nama, nomorTelepon, kategori);
         loadContacts();
         JOptionPane.showMessageDialog(this, "Kontak berhasil diperbarui!");
@@ -146,8 +146,9 @@ private void populateInputFields(int selectedRow) {
 private void deleteContact() {
     int selectedRow = TblKontak.getSelectedRow();
     if (selectedRow != -1) {
-        int id = (int) model.getValueAt(selectedRow, 0);
+        String nomorTelepon = model.getValueAt(selectedRow, 2).toString();
         try {
+            int id = controller.getContact(nomorTelepon).getId();
             controller.deleteContact(id);
             loadContacts();
             JOptionPane.showMessageDialog(this, "Kontak berhasil dihapus!");
@@ -423,7 +424,7 @@ private boolean validateCSVHeader(String header) {
                 {null, null, null, null}
             },
             new String [] {
-                "Title 1", "Title 2", "Title 3", "Title 4"
+                "No", "Nama", "Nomor Telepon", "Kategori"
             }
         ));
         TblKontak.addMouseListener(new java.awt.event.MouseAdapter() {

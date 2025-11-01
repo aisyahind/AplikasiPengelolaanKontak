@@ -15,6 +15,10 @@ public class KontakController {
     public List<Kontak> getAllContacts() throws SQLException {
         return contactDAO.getAllContacts();
     }
+    
+    public Kontak getContact(String nomorTelepon) throws SQLException {
+        return contactDAO.getContact(nomorTelepon);
+    }
 
     public void addContact(String nama, String nomorTelepon, String kategori)
             throws SQLException {
