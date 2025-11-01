@@ -121,7 +121,8 @@ private void editContact() {
 //            return;
 //        }
 
-            int id = controller.getContact(nomorTelepon).getId();
+        String prevNomorTelepon = model.getValueAt(selectedRow, 2).toString();
+            int id = controller.getContact(prevNomorTelepon).getId();
         controller.updateContact(id, nama, nomorTelepon, kategori);
         loadContacts();
         JOptionPane.showMessageDialog(this, "Kontak berhasil diperbarui!");
